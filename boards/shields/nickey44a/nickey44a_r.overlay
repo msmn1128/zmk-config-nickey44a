@@ -75,12 +75,28 @@
         cancel-scroll-inertia-on-ctrl;
     };
 
-    /* Physical vertical movement is driver X; the listener swaps HWHEEL to WHEEL. */
-    tps43_x_to_scroll: tps43_x_to_scroll {
+    /* Physical vertical movement is driver X; the listener swaps HWHEEL to WHEEL.
+     * Physical horizontal movement is driver Y. It travels as RY, because
+     * tps43_touch_swipe takes every HWHEEL event for its two-finger swipe. */
+    tps43_xy_to_scroll: tps43_xy_to_scroll {
         compatible = "zmk,input-processor-code-mapper";
         #input-processor-cells = <0>;
         type = <INPUT_EV_REL>;
-        map = <INPUT_REL_X INPUT_REL_HWHEEL>;
+        map = <INPUT_REL_X INPUT_REL_HWHEEL INPUT_REL_Y INPUT_REL_RY>;
+    };
+
+    /* Last in the listener: the page follows the finger, as in vertical scroll. */
+    tps43_ry_to_hscroll: tps43_ry_to_hscroll {
+        compatible = "zmk,input-processor-code-mapper";
+        #input-processor-cells = <0>;
+        type = <INPUT_EV_REL>;
+        map = <INPUT_REL_RY INPUT_REL_HWHEEL>;
+    };
+
+    tps43_scroll_axis_lock: tps43_scroll_axis_lock {
+        compatible = "zmk,input-processor-scroll-axis-lock";
+        #input-processor-cells = <0>;
+        touch-code = <INPUT_BTN_TOUCH>;
     };
 
     /* One-finger scroll must not become a drag when the finger rests first. */
@@ -100,17 +116,17 @@
                                              INPUT_TRANSFORM_X_INVERT |
                                              INPUT_TRANSFORM_Y_INVERT)>,
                            <&tps43_touch_swipe>, <&tps43_touch_inertia>,
-                           <&tps43_scroll_layer_hold>;
+                           <&tps43_scroll_layer_hold>, <&tps43_ry_to_hscroll>;
 
-        /* One-finger vertical scroll while the symbol layer (Backspace) or the
+        /* One-finger scroll while the symbol layer (Backspace) or the
          * Bluetooth and arrow layer (slash) is held, as on CLine46.
-         * 1/20 matches scroll-sensitivity = <5>. Horizontal movement is zeroed,
-         * not dropped, because that event carries the report sync. */
+         * 1/20 matches scroll-sensitivity = <5>. */
         scroll_layer {
             layers = <4 5>;
             process-next;
-            input-processors = <&zip_x_scaler 1 20>, <&zip_y_scaler 0 1>,
-                               <&tps43_x_to_scroll>;
+            input-processors = <&tps43_scroll_axis_lock>,
+                               <&zip_x_scaler 1 20>, <&zip_y_scaler 1 20>,
+                               <&tps43_xy_to_scroll>;
         };
     };
 };

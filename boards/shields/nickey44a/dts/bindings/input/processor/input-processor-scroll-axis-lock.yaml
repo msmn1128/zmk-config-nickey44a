@@ -1,0 +1,16 @@
+description: Keep a one-finger scroll on the axis it started on
+compatible: "zmk,input-processor-scroll-axis-lock"
+include: ip_zero_param.yaml
+properties:
+  touch-code:
+    type: int
+    required: true
+    description: Input code of the touch state. Each touch chooses its axis again.
+  threshold:
+    type: int
+    default: 10
+    description: Movement in device units before the axis is chosen.
+  timeout-ms:
+    type: int
+    default: 150
+    description: The axis is chosen again after the finger has rested this long.
