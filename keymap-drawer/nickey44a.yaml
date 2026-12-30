@@ -30,7 +30,7 @@ layers:
   - X
   - C
   - V
-  - {t: B, h: LALT}
+  - B
   - {t: LANG1, h: LANG2}
   - ''
   - N
@@ -41,7 +41,7 @@ layers:
   - ESC
   - LGUI
   - {t: BSPC, h: Symbol}
-  - RET
+  - {t: RET, h: LALT}
   - RET
   - {t: SPACE, h: Fn/Num}
   - PSCRN
