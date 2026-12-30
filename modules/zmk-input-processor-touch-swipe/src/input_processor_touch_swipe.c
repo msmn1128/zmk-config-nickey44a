@@ -2,6 +2,7 @@
 #define DT_DRV_COMPAT zmk_input_processor_touch_swipe
 #include <zephyr/device.h>
 #include <zephyr/kernel.h>
+#include <zephyr/sys/util.h>
 
 #if DT_HAS_COMPAT_STATUS_OKAY(DT_DRV_COMPAT)
 #if IS_ENABLED(CONFIG_ZMK_SPLIT) && !IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
@@ -23,7 +24,8 @@ struct touch_swipe_config {
     int32_t axis_ratio;
     uint32_t left_keycode;
     uint32_t right_keycode;
-    int32_t override_layer;
+    const int32_t *override_layers;
+    size_t override_layers_len;
     uint32_t override_left_keycode;
     uint32_t override_right_keycode;
 };
@@ -47,6 +49,15 @@ static int32_t bounded_add(int32_t accum, int64_t delta) {
 
 static void reset(struct touch_swipe_data *data) {
     *data = (struct touch_swipe_data){0};
+}
+
+static bool override_active(const struct touch_swipe_config *cfg) {
+    for (size_t i = 0; i < cfg->override_layers_len; i++) {
+        if (cfg->override_layers[i] >= 0 && zmk_keymap_layer_active(cfg->override_layers[i])) {
+            return true;
+        }
+    }
+    return false;
 }
 
 static int observe_input(const struct device *dev, struct input_event *event,
@@ -92,7 +103,7 @@ static int observe_input(const struct device *dev, struct input_event *event,
             data->swipe_fired = true;
             bool left = data->horizontal_accum < 0;
             uint32_t keycode = left ? cfg->left_keycode : cfg->right_keycode;
-            if (cfg->override_layer >= 0 && zmk_keymap_layer_active(cfg->override_layer)) {
+            if (override_active(cfg)) {
                 keycode = left ? cfg->override_left_keycode : cfg->override_right_keycode;
             }
             int64_t timestamp = k_uptime_get();
@@ -110,10 +121,15 @@ static int observe_input(const struct device *dev, struct input_event *event,
 
 static const struct zmk_input_processor_driver_api api = {.handle_event = observe_input};
 
+#define CHECK_LAYER(node_id, prop, idx)                                                            \
+    BUILD_ASSERT(DT_PROP_BY_IDX(node_id, prop, idx) >= 0 &&                                        \
+                     DT_PROP_BY_IDX(node_id, prop, idx) < ZMK_KEYMAP_LAYERS_LEN,                   \
+                 "invalid override layer");
+
 #define CREATE_INSTANCE(n)                                                                         \
-    BUILD_ASSERT(DT_INST_PROP(n, override_layer) >= -1 &&                                        \
-                 DT_INST_PROP(n, override_layer) < ZMK_KEYMAP_LAYERS_LEN, "invalid override layer"); \
-    BUILD_ASSERT(DT_INST_PROP(n, override_layer) < 0 ||                                          \
+    COND_CODE_1(DT_INST_NODE_HAS_PROP(n, override_layers),                                         \
+                (DT_INST_FOREACH_PROP_ELEM(n, override_layers, CHECK_LAYER)), ())                  \
+    BUILD_ASSERT(!DT_INST_NODE_HAS_PROP(n, override_layers) ||                                     \
                  (DT_INST_PROP(n, override_left_keycode) && DT_INST_PROP(n, override_right_keycode)), \
                  "override layer requires both keycodes");                                     \
     BUILD_ASSERT(DT_INST_PROP(n, threshold) > 0 &&                                                 \
@@ -123,6 +139,7 @@ static const struct zmk_input_processor_driver_api api = {.handle_event = observ
     BUILD_ASSERT(DT_INST_PROP(n, hwheel_code) != DT_INST_PROP(n, wheel_code),                      \
                  "horizontal and vertical codes must differ");                                   \
     static struct touch_swipe_data data_##n;                                                       \
+    static const int32_t override_layers_##n[] = DT_INST_PROP_OR(n, override_layers, {-1});        \
     static const struct touch_swipe_config config_##n = {                                          \
         .hwheel_code = DT_INST_PROP(n, hwheel_code),                                               \
         .wheel_code = DT_INST_PROP(n, wheel_code),                                                 \
@@ -131,7 +148,8 @@ static const struct zmk_input_processor_driver_api api = {.handle_event = observ
         .axis_ratio = DT_INST_PROP(n, axis_ratio),                                                 \
         .left_keycode = DT_INST_PROP(n, left_keycode),                                             \
         .right_keycode = DT_INST_PROP(n, right_keycode),                                           \
-        .override_layer = DT_INST_PROP(n, override_layer),                                       \
+        .override_layers = override_layers_##n,                                                    \
+        .override_layers_len = ARRAY_SIZE(override_layers_##n),                                    \
         .override_left_keycode = DT_INST_PROP(n, override_left_keycode),                         \
         .override_right_keycode = DT_INST_PROP(n, override_right_keycode),                       \
     };                                                                                            \

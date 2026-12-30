@@ -11,14 +11,15 @@
  *   1 mac    Mac overrides (screenshot key)                    &to 1 on layer 5
  *   2 win    Windows overrides (IME key, screenshot key)       &to 2 on layer 5
  *   3 fn_num F keys + numpad                                   hold right-thumb Space
- *   4 sym    Symbols (JIS). Trackpad one-finger scroll + tab swipe  hold left-thumb Backspace
- *   5 bt_nav Bluetooth, arrows, OS select. One-finger scroll   hold right bottom-row "/"
+ *   4 sym    Symbols (JIS). Trackpad: see below                    hold left-thumb Backspace
+ *   5 bt_nav Bluetooth, arrows, OS select. Trackpad: see below  hold right bottom-row "/"
  *
  * Bluetooth profiles also select the OS layer (modules/os-layer):
  *   BT 0 Android, BT 1 Mac, BT 2 to 4 Windows. &to 0/1/2 on layer 5 changes only the OS layer.
  *
- * Trackpad layer settings live in boards/shields/nickey44a/nickey44a_r.overlay
- * (override-layer = <4>; scroll_layer and tps43_scroll_layer_hold layers = <4 5>).
+ * While layer 4 or 5 is held, one finger scrolls and a two-finger swipe switches tabs.
+ * Set in boards/shields/nickey44a/nickey44a_r.overlay (override-layers, scroll_layer
+ * layers and tps43_scroll_layer_hold layers); keep all three at <4 5>.
  *
  * Position 31 (bottom row, right inner) has no physical key on the trackpad case.
  */

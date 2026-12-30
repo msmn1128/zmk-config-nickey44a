@@ -53,7 +53,8 @@
         axis-ratio = <2>;
         left-keycode = <C_AC_BACK>;
         right-keycode = <C_AC_FORWARD>;
-        override-layer = <4>;
+        /* Same layers as the one-finger scroll, so both held keys act alike. */
+        override-layers = <4 5>;
         /* Physical right swipe is negative after orientation correction. */
         override-left-keycode = <LC(TAB)>;
         override-right-keycode = <LC(LS(TAB))>;

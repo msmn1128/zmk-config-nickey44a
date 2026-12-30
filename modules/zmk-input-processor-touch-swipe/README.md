@@ -1,10 +1,10 @@
 # Touch swipe
 
-Optional `override-layer`, `override-left-keycode`, and `override-right-keycode`
+Optional `override-layers`, `override-left-keycode`, and `override-right-keycode`
 properties select alternate keycodes while the specified layer ID is active.
 The layer is checked when the swipe threshold is reached. The same touch state
 is retained across layer changes, so changing layers cannot retrigger a swipe
-until the finger is lifted. The default `override-layer = -1` disables this feature.
+until the finger is lifted. Omitting `override-layers` disables this feature.
 
 Local MIT-licensed processor, ordered after orientation and before touch-inertia.
 One instance must serve one input listener. The normal Zephyr input thread
