@@ -69,7 +69,17 @@
         stop-threshold-q8 = <96>;
         launch-threshold-q8 = <384>;
         ema-new-permille = <250>;
+        /* Do not coast if the finger stopped scrolling before it was lifted. */
+        release-timeout-ms = <150>;
         cancel-scroll-inertia-on-ctrl;
+    };
+
+    /* Physical vertical movement is driver X; the listener swaps HWHEEL to WHEEL. */
+    tps43_x_to_scroll: tps43_x_to_scroll {
+        compatible = "zmk,input-processor-code-mapper";
+        #input-processor-cells = <0>;
+        type = <INPUT_EV_REL>;
+        map = <INPUT_REL_X INPUT_REL_HWHEEL>;
     };
 
     tps43_listener: tps43_listener {
@@ -81,10 +91,14 @@
                                              INPUT_TRANSFORM_Y_INVERT)>,
                            <&tps43_touch_swipe>, <&tps43_touch_inertia>;
 
-        snipe_layer {
+        /* One-finger vertical scroll while the symbol layer (Backspace) is held.
+         * 1/20 matches scroll-sensitivity = <5>. Horizontal movement is zeroed,
+         * not dropped, because that event carries the report sync. */
+        scroll_layer {
             layers = <4>;
             process-next;
-            input-processors = <&zip_xy_scaler 2 3>;
+            input-processors = <&zip_x_scaler 1 20>, <&zip_y_scaler 0 1>,
+                               <&tps43_x_to_scroll>;
         };
     };
 };

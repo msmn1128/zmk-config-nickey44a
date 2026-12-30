@@ -11,11 +11,11 @@
  *   1 mac    Mac overrides (screenshot key)                    &to 1 on layer 5
  *   2 win    Windows overrides (IME key, screenshot key)       &to 2 on layer 5
  *   3 fn_num F keys + numpad                                   hold right-thumb Space
- *   4 sym    Symbols (JIS). Trackpad snipe + tab swipe here    hold left-thumb Backspace
+ *   4 sym    Symbols (JIS). Trackpad one-finger scroll + tab swipe  hold left-thumb Backspace
  *   5 bt_nav Bluetooth, arrows, OS select                      hold right bottom-row "/"
  *
  * Trackpad layer settings live in boards/shields/nickey44a/nickey44a_r.overlay
- * (override-layer and snipe_layer layers = <4>).
+ * (override-layer and scroll_layer layers = <4>).
  *
  * Position 31 (bottom row, right inner) has no physical key on the trackpad case.
  */

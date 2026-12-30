@@ -31,3 +31,7 @@ properties:
     type: int
     default: 250
     description: New sample weight, from 0 through 1000.
+  release-timeout-ms:
+    type: int
+    default: 0
+    description: Skip inertia if the last wheel event is older than this at release; 0 disables.

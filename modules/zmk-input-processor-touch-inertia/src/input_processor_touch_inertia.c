@@ -25,6 +25,7 @@ struct touch_inertia_config {
     int32_t stop_threshold_q8;
     int32_t launch_threshold_q8;
     int32_t ema_new_permille;
+    int32_t release_timeout_ms;
     bool cancel_scroll_inertia_on_ctrl;
 };
 
@@ -59,6 +60,13 @@ static bool above_launch_threshold(const struct touch_inertia_data *data,
                                    const struct touch_inertia_config *cfg) {
     return data->velocity_q8 >= cfg->launch_threshold_q8 ||
            data->velocity_q8 <= -cfg->launch_threshold_q8;
+}
+
+/* The finger rested, or moved the cursor, after its last scroll event. */
+static bool release_is_stale(const struct touch_inertia_data *data,
+                             const struct touch_inertia_config *cfg) {
+    return cfg->release_timeout_ms > 0 &&
+           k_uptime_get() - data->last_wheel_ms > cfg->release_timeout_ms;
 }
 
 /* Called with the instance lock held, including from the work handler. */
@@ -134,7 +142,8 @@ static int observe_input(const struct device *dev, struct input_event *event,
             data->touching = true;
         } else if (data->touching) {
             data->touching = false;
-            if (data->scroll_seen && above_launch_threshold(data, cfg)) {
+            if (data->scroll_seen && !release_is_stale(data, cfg) &&
+                above_launch_threshold(data, cfg)) {
                 data->inertia_running = true;
                 data->remainder_q8 = 0;
                 k_work_reschedule(&data->inertia_work, K_MSEC(cfg->tick_ms));
@@ -185,6 +194,7 @@ static const struct zmk_input_processor_driver_api api = {.handle_event = observ
                  DT_INST_PROP(n, stop_threshold_q8) <= INT32_MAX, "stop threshold must be positive"); \
     BUILD_ASSERT(DT_INST_PROP(n, ema_new_permille) >= 0 &&                                         \
                  DT_INST_PROP(n, ema_new_permille) <= 1000, "EMA weight must be 0..1000");         \
+    BUILD_ASSERT(DT_INST_PROP(n, release_timeout_ms) >= 0, "release timeout must not be negative"); \
     BUILD_ASSERT(DT_INST_PROP(n, launch_threshold_q8) > 0 &&                                      \
                  DT_INST_PROP(n, launch_threshold_q8) <= INT32_MAX,                             \
                  "launch threshold must be positive and fit int32_t");                         \
@@ -199,6 +209,7 @@ static const struct zmk_input_processor_driver_api api = {.handle_event = observ
         .stop_threshold_q8 = DT_INST_PROP(n, stop_threshold_q8),                                   \
         .launch_threshold_q8 = DT_INST_PROP(n, launch_threshold_q8),                               \
         .ema_new_permille = DT_INST_PROP(n, ema_new_permille),                                     \
+        .release_timeout_ms = DT_INST_PROP(n, release_timeout_ms),                                 \
         .cancel_scroll_inertia_on_ctrl = DT_INST_PROP(n, cancel_scroll_inertia_on_ctrl),           \
     };                                                                                           \
     DEVICE_DT_INST_DEFINE(n, initialize, NULL, &data_##n, &config_##n, POST_KERNEL,                 \
