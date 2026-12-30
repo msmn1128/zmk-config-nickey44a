@@ -82,6 +82,15 @@
         map = <INPUT_REL_X INPUT_REL_HWHEEL>;
     };
 
+    /* One-finger scroll must not become a drag when the finger rests first. */
+    tps43_scroll_layer_hold: tps43_scroll_layer_hold {
+        compatible = "zmk,input-processor-scroll-layer-hold";
+        #input-processor-cells = <0>;
+        button-code = <INPUT_BTN_0>;
+        button = <0>;
+        layer = <4>;
+    };
+
     tps43_listener: tps43_listener {
         compatible = "zmk,input-listener";
         device = <&tps43>;
@@ -89,7 +98,8 @@
         input-processors = <&tps43_orientation (INPUT_TRANSFORM_XY_SWAP |
                                              INPUT_TRANSFORM_X_INVERT |
                                              INPUT_TRANSFORM_Y_INVERT)>,
-                           <&tps43_touch_swipe>, <&tps43_touch_inertia>;
+                           <&tps43_touch_swipe>, <&tps43_touch_inertia>,
+                           <&tps43_scroll_layer_hold>;
 
         /* One-finger vertical scroll while the symbol layer (Backspace) is held.
          * 1/20 matches scroll-sensitivity = <5>. Horizontal movement is zeroed,
@@ -121,7 +131,8 @@
 
         single-tap;
         two-finger-tap;
-        /* Right-only: tap-and-hold drag on the right pad (no left pad to hold). */
+        /* Right-only: press-and-hold drag on the right pad (no left pad to hold).
+         * tps43_scroll_layer_hold turns it off on the scroll layer. */
         press-and-hold;
         scroll;
         /* The listener swaps axes, so driver X controls host vertical scrolling. */

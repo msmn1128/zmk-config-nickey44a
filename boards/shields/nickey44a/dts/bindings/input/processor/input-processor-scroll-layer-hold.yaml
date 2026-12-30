@@ -1,0 +1,20 @@
+description: Ignore a held button that was pressed while a layer is active; taps still click
+compatible: "zmk,input-processor-scroll-layer-hold"
+include: ip_zero_param.yaml
+properties:
+  button-code:
+    type: int
+    required: true
+    description: Input code of the button, for example INPUT_BTN_0.
+  button:
+    type: int
+    required: true
+    description: ZMK mouse button index of the same button, for example 0.
+  layer:
+    type: int
+    required: true
+    description: Layer ID on which a held button is ignored.
+  tap-ms:
+    type: int
+    default: 10
+    description: A press released within this time is a tap. The driver sends both events of a tap together.

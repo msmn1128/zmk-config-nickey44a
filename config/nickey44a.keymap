@@ -18,7 +18,7 @@
  *   BT 0 Android, BT 1 Mac, BT 2 to 4 Windows. &to 0/1/2 on layer 5 changes only the OS layer.
  *
  * Trackpad layer settings live in boards/shields/nickey44a/nickey44a_r.overlay
- * (override-layer and scroll_layer layers = <4>).
+ * (override-layer, scroll_layer layers and tps43_scroll_layer_hold layer = <4>).
  *
  * Position 31 (bottom row, right inner) has no physical key on the trackpad case.
  */
