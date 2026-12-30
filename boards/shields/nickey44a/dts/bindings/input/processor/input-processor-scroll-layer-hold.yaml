@@ -10,10 +10,10 @@ properties:
     type: int
     required: true
     description: ZMK mouse button index of the same button, for example 0.
-  layer:
-    type: int
+  layers:
+    type: array
     required: true
-    description: Layer ID on which a held button is ignored.
+    description: Layer IDs on which a held button is ignored.
   tap-ms:
     type: int
     default: 10

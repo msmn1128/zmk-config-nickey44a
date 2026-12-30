@@ -88,7 +88,7 @@
         #input-processor-cells = <0>;
         button-code = <INPUT_BTN_0>;
         button = <0>;
-        layer = <4>;
+        layers = <4 5>;
     };
 
     tps43_listener: tps43_listener {
@@ -101,11 +101,12 @@
                            <&tps43_touch_swipe>, <&tps43_touch_inertia>,
                            <&tps43_scroll_layer_hold>;
 
-        /* One-finger vertical scroll while the symbol layer (Backspace) is held.
+        /* One-finger vertical scroll while the symbol layer (Backspace) or the
+         * Bluetooth and arrow layer (slash) is held, as on CLine46.
          * 1/20 matches scroll-sensitivity = <5>. Horizontal movement is zeroed,
          * not dropped, because that event carries the report sync. */
         scroll_layer {
-            layers = <4>;
+            layers = <4 5>;
             process-next;
             input-processors = <&zip_x_scaler 1 20>, <&zip_y_scaler 0 1>,
                                <&tps43_x_to_scroll>;
@@ -132,7 +133,7 @@
         single-tap;
         two-finger-tap;
         /* Right-only: press-and-hold drag on the right pad (no left pad to hold).
-         * tps43_scroll_layer_hold turns it off on the scroll layer. */
+         * tps43_scroll_layer_hold turns it off on the scroll layers. */
         press-and-hold;
         scroll;
         /* The listener swaps axes, so driver X controls host vertical scrolling. */
