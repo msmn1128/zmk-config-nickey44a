@@ -1,1 +1,0 @@
-target_sources_ifdef(CONFIG_RGBLED_WIDGET_SHOW_LAYER_COLORS app PRIVATE ${CMAKE_CURRENT_LIST_DIR}/src/os_layer_led.c)

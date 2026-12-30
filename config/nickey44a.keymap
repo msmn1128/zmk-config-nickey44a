@@ -14,6 +14,9 @@
  *   4 sym    Symbols (JIS). Trackpad one-finger scroll + tab swipe  hold left-thumb Backspace
  *   5 bt_nav Bluetooth, arrows, OS select                      hold right bottom-row "/"
  *
+ * Bluetooth profiles also select the OS layer (modules/os-layer):
+ *   BT 0 Android, BT 1 Mac, BT 2 to 4 Windows. &to 0/1/2 on layer 5 changes only the OS layer.
+ *
  * Trackpad layer settings live in boards/shields/nickey44a/nickey44a_r.overlay
  * (override-layer and scroll_layer layers = <4>).
  *
