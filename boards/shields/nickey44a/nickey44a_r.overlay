@@ -51,6 +51,8 @@
         touch-code = <INPUT_BTN_TOUCH>;
         threshold = <8>;
         axis-ratio = <2>;
+        /* The driver sends unscaled movement; recognize swipes at 1/20 as before. */
+        sample-divisor = <20>;
         left-keycode = <C_AC_BACK>;
         right-keycode = <C_AC_FORWARD>;
         /* Same layers as the one-finger scroll, so both held keys act alike. */
@@ -76,6 +78,22 @@
         cancel-scroll-inertia-on-ctrl;
     };
 
+    /* The same coasting for the sideways one-finger scroll. */
+    tps43_touch_inertia_x: tps43_touch_inertia_x {
+        compatible = "zmk,input-processor-touch-inertia";
+        #input-processor-cells = <0>;
+        wheel-code = <INPUT_REL_HWHEEL>;
+        horizontal;
+        touch-code = <INPUT_BTN_TOUCH>;
+        tick-ms = <10>;
+        decay-permille = <920>;
+        stop-threshold-q8 = <96>;
+        launch-threshold-q8 = <384>;
+        ema-new-permille = <250>;
+        release-timeout-ms = <150>;
+        cancel-scroll-inertia-on-ctrl;
+    };
+
     /* Physical vertical movement is driver X; the listener swaps HWHEEL to WHEEL.
      * Physical horizontal movement is driver Y. It travels as RY, because
      * tps43_touch_swipe takes every HWHEEL event for its two-finger swipe. */
@@ -86,7 +104,7 @@
         map = <INPUT_REL_X INPUT_REL_HWHEEL INPUT_REL_Y INPUT_REL_RY>;
     };
 
-    /* Last in the listener: the page follows the finger, as in vertical scroll. */
+    /* After the swipe in the listener: the page follows the finger, as in vertical scroll. */
     tps43_ry_to_hscroll: tps43_ry_to_hscroll {
         compatible = "zmk,input-processor-code-mapper";
         #input-processor-cells = <0>;
@@ -112,21 +130,25 @@
     tps43_listener: tps43_listener {
         compatible = "zmk,input-listener";
         device = <&tps43>;
-        /* Correct the measured controller output: left -> down, down -> left. */
+        /* Correct the measured controller output: left -> down, down -> left.
+         * zip_scroll_scaler keeps the remainder, so slow scrolling is not lost.
+         * It comes before tps43_ry_to_hscroll, because RY is already scaled. */
         input-processors = <&tps43_orientation (INPUT_TRANSFORM_XY_SWAP |
                                              INPUT_TRANSFORM_X_INVERT |
                                              INPUT_TRANSFORM_Y_INVERT)>,
-                           <&tps43_touch_swipe>, <&tps43_touch_inertia>,
-                           <&tps43_scroll_layer_hold>, <&tps43_ry_to_hscroll>;
+                           <&tps43_touch_swipe>, <&zip_scroll_scaler 1 20>,
+                           <&tps43_touch_inertia>, <&tps43_scroll_layer_hold>,
+                           <&tps43_ry_to_hscroll>, <&tps43_touch_inertia_x>;
 
         /* One-finger scroll while the symbol layer (Backspace) or the
          * Bluetooth and arrow layer (slash) is held, as on CLine46.
-         * 1/20 matches scroll-sensitivity = <5>. */
+         * X becomes the vertical wheel, which the listener scales by 1/20 above;
+         * Y becomes RY and needs the same 1/20 here. */
         scroll_layer {
             layers = <4 5>;
             process-next;
             input-processors = <&tps43_scroll_axis_lock>,
-                               <&zip_x_scaler 1 20>, <&zip_y_scaler 1 20>,
+                               <&zip_y_scaler 1 20>,
                                <&tps43_xy_to_scroll>;
         };
     };
@@ -160,7 +182,8 @@
         filter-settings = <0x0B>;
         filter-dynamic-bottom = <5>;
         sensitivity = <100>;
-        scroll-sensitivity = <5>;
+        /* Unscaled: the driver drops fractions. The listener scales by 1/20. */
+        scroll-sensitivity = <100>;
         hold-time = <250>;
         enable-power-management;
         /* Controller settings used when the listener's correction was measured. */

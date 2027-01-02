@@ -22,6 +22,7 @@ struct touch_swipe_config {
     uint16_t touch_code;
     int32_t threshold;
     int32_t axis_ratio;
+    int32_t sample_divisor;
     uint32_t left_keycode;
     uint32_t right_keycode;
     const int32_t *override_layers;
@@ -83,10 +84,13 @@ static int observe_input(const struct device *dev, struct input_event *event,
     if (event->type != INPUT_EV_REL) {
         return ZMK_INPUT_PROC_CONTINUE;
     }
+    /* Dropping the fraction of each sample makes slow movement count for nothing. */
+    int32_t sample = event->value / cfg->sample_divisor;
+
     if (event->code == cfg->wheel_code) {
         if (data->touching && !data->swipe_fired) {
-            data->vertical_accum = bounded_add(data->vertical_accum, event->value);
-            data->vertical_travel = bounded_add(data->vertical_travel, magnitude(event->value));
+            data->vertical_accum = bounded_add(data->vertical_accum, sample);
+            data->vertical_travel = bounded_add(data->vertical_travel, magnitude(sample));
         }
         return ZMK_INPUT_PROC_CONTINUE;
     }
@@ -95,7 +99,7 @@ static int observe_input(const struct device *dev, struct input_event *event,
     }
 
     if (data->touching && !data->swipe_fired) {
-        data->horizontal_accum = bounded_add(data->horizontal_accum, event->value);
+        data->horizontal_accum = bounded_add(data->horizontal_accum, sample);
         int64_t horizontal = magnitude(data->horizontal_accum);
         if (horizontal >= cfg->threshold &&
             horizontal >= (int64_t)data->vertical_travel * cfg->axis_ratio) {
@@ -136,6 +140,7 @@ static const struct zmk_input_processor_driver_api api = {.handle_event = observ
                  DT_INST_PROP(n, threshold) <= INT32_MAX, "threshold must be positive int32");   \
     BUILD_ASSERT(DT_INST_PROP(n, axis_ratio) > 0 &&                                                \
                  DT_INST_PROP(n, axis_ratio) <= INT32_MAX, "axis-ratio must be positive int32"); \
+    BUILD_ASSERT(DT_INST_PROP(n, sample_divisor) > 0, "sample-divisor must be positive");         \
     BUILD_ASSERT(DT_INST_PROP(n, hwheel_code) != DT_INST_PROP(n, wheel_code),                      \
                  "horizontal and vertical codes must differ");                                   \
     static struct touch_swipe_data data_##n;                                                       \
@@ -146,6 +151,7 @@ static const struct zmk_input_processor_driver_api api = {.handle_event = observ
         .touch_code = DT_INST_PROP(n, touch_code),                                                 \
         .threshold = DT_INST_PROP(n, threshold),                                                   \
         .axis_ratio = DT_INST_PROP(n, axis_ratio),                                                 \
+        .sample_divisor = DT_INST_PROP(n, sample_divisor),                                         \
         .left_keycode = DT_INST_PROP(n, left_keycode),                                             \
         .right_keycode = DT_INST_PROP(n, right_keycode),                                           \
         .override_layers = override_layers_##n,                                                    \

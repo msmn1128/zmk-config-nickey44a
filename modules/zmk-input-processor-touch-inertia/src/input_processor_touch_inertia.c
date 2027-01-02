@@ -27,6 +27,7 @@ struct touch_inertia_config {
     int32_t ema_new_permille;
     int32_t release_timeout_ms;
     bool cancel_scroll_inertia_on_ctrl;
+    bool horizontal;
 };
 
 struct touch_inertia_data {
@@ -98,7 +99,8 @@ static void inertia_tick(struct k_work *work) {
     data->remainder_q8 = bounded_velocity(accumulated - wheel_delta * Q8_ONE);
     if (wheel_delta != 0) {
         zmk_hid_mouse_movement_set(0, 0);
-        zmk_hid_mouse_scroll_set(0, wheel_delta);
+        zmk_hid_mouse_scroll_set(cfg->horizontal ? wheel_delta : 0,
+                                 cfg->horizontal ? 0 : wheel_delta);
 #ifdef ZMK_ENDPOINT_NONE_COUNT
         zmk_endpoint_send_mouse_report();
 #else
@@ -211,6 +213,7 @@ static const struct zmk_input_processor_driver_api api = {.handle_event = observ
         .ema_new_permille = DT_INST_PROP(n, ema_new_permille),                                     \
         .release_timeout_ms = DT_INST_PROP(n, release_timeout_ms),                                 \
         .cancel_scroll_inertia_on_ctrl = DT_INST_PROP(n, cancel_scroll_inertia_on_ctrl),           \
+        .horizontal = DT_INST_PROP(n, horizontal),                                                 \
     };                                                                                           \
     DEVICE_DT_INST_DEFINE(n, initialize, NULL, &data_##n, &config_##n, POST_KERNEL,                 \
                           CONFIG_KERNEL_INIT_PRIORITY_DEFAULT, &api);

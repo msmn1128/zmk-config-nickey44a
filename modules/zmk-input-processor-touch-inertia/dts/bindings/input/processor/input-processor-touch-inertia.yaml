@@ -5,6 +5,9 @@ properties:
   cancel-scroll-inertia-on-ctrl:
     type: boolean
     description: Suppress scroll inertia while either Ctrl modifier is active.
+  horizontal:
+    type: boolean
+    description: Coast sideways. Set this when wheel-code is a horizontal wheel.
   wheel-code:
     type: int
     required: true
