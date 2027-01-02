@@ -55,9 +55,10 @@
         right-keycode = <C_AC_FORWARD>;
         /* Same layers as the one-finger scroll, so both held keys act alike. */
         override-layers = <4 5>;
-        /* Physical right swipe is negative after orientation correction. */
-        override-left-keycode = <LC(TAB)>;
-        override-right-keycode = <LC(LS(TAB))>;
+        /* Physical right swipe is negative after orientation correction. It selects
+         * the tab on the left: content follows the fingers, as in scroll and back. */
+        override-left-keycode = <LC(LS(TAB))>;
+        override-right-keycode = <LC(TAB)>;
     };
 
     tps43_touch_inertia: tps43_touch_inertia {
